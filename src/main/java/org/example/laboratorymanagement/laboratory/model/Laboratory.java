@@ -8,6 +8,7 @@ import lombok.Data;
 
 @Entity
 @Data
+@Table(name = "LABORATORIES")
 public class Laboratory {
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "seq_lab")

@@ -7,6 +7,7 @@ import org.example.laboratorymanagement.laboratory.repository.ILaboratoryReposit
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -37,6 +38,13 @@ public class LaboratoryService implements ILaboratoryService {
     @Override
     public Laboratory createLaboratory(Laboratory laboratory) {
         log.info("Creando laboratorio: {}", laboratory.getName());
+        Optional<Laboratory> foundLab =  laboratoryRepository.findById(laboratory.getId());
+
+        if (foundLab.isPresent()) {
+            log.warn("Intento de guardar un laboratorio que existe: {} - {}", laboratory.getId(), laboratory.getName());
+            throw new IllegalArgumentException("Ya existe el laboratorio.");
+        }
+
         return laboratoryRepository.save(laboratory);
     }
 

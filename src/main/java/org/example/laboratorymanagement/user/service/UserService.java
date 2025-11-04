@@ -50,14 +50,18 @@ public class UserService implements IUserService {
             throw new IllegalArgumentException("El email ya está registrado");
         });
 
-        user.setPassword(user.getPassword());
+        userRepository.findById(user.getId()).ifPresent(existing -> {
+            log.warn("Intento de crear usuario ya existente: {}", user.getEmail());
+            throw new IllegalArgumentException("El usuario ya está registrado");
+        });
+
         User savedUser = userRepository.save(user);
         log.info("Usuario creado con ID: {}", savedUser.getId());
         return savedUser;
     }
 
     @Override
-    public User update(int id, User user) {
+    public User update(Long id, User user) {
         log.info("Actualizando usuario ID: {}", id);
         User foundUser = userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con email: " + user.getEmail()));
 
@@ -78,7 +82,7 @@ public class UserService implements IUserService {
     }
 
     @Override
-    public void delete(int id) {
+    public void delete(Long id) {
         userRepository.deleteById(id);
     }
 }

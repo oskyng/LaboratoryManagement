@@ -10,6 +10,6 @@ public interface IUserService {
     User findByEmail(String email);
     User login(LoginDTO login);
     User create(User user);
-    User update(int id, User user);
-    void delete(int id);
+    User update(Long id, User user);
+    void delete(Long id);
 }
