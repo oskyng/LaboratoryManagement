@@ -3,7 +3,8 @@ package org.example.laboratorymanagement.laboratory.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.example.laboratorymanagement.exception.GlobalExceptionHandler;
 import org.example.laboratorymanagement.exception.ResourceNotFoundException;
-import org.example.laboratorymanagement.laboratory.model.Laboratory;
+import org.example.laboratorymanagement.laboratory.dto.LaboratoryRequest;
+import org.example.laboratorymanagement.laboratory.dto.LaboratoryResponse;
 import org.example.laboratorymanagement.laboratory.service.LaboratoryService;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -36,9 +37,18 @@ class LaboratoryControllerTest {
     @MockBean
     private LaboratoryService laboratoryService;
 
-    private Laboratory buildValidLab() {
-        Laboratory lab = new Laboratory();
+    private LaboratoryResponse buildValidLabResponse() {
+        LaboratoryResponse lab = new LaboratoryResponse();
         lab.setId(1L);
+        lab.setName("Lab X");
+        lab.setAddress("Av 1");
+        lab.setPhone("+1234567");
+        lab.setStatus("ACTIVO");
+        return lab;
+    }
+
+    private LaboratoryRequest buildValidLabRequest() {
+        LaboratoryRequest lab = new LaboratoryRequest();
         lab.setName("Lab X");
         lab.setAddress("Av 1");
         lab.setPhone("+1234567");
@@ -48,7 +58,7 @@ class LaboratoryControllerTest {
 
     @Test
     void getAllLaboratory_returnsOk() throws Exception {
-        given(laboratoryService.findAll()).willReturn(List.of(buildValidLab()));
+        given(laboratoryService.findAll()).willReturn(List.of(buildValidLabResponse()));
 
         mockMvc.perform(get("/api/laboratory"))
                 .andExpect(status().isOk())
@@ -57,8 +67,8 @@ class LaboratoryControllerTest {
 
     @Test
     void createLaboratory_created() throws Exception {
-        Laboratory lab = buildValidLab();
-        given(laboratoryService.createLaboratory(any(Laboratory.class))).willReturn(lab);
+        LaboratoryRequest lab = buildValidLabRequest();
+        given(laboratoryService.createLaboratory(any(LaboratoryRequest.class))).willReturn(buildValidLabResponse());
 
         mockMvc.perform(post("/api/laboratory")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -69,7 +79,7 @@ class LaboratoryControllerTest {
 
     @Test
     void createLaboratory_validationError_returnsBadRequest() throws Exception {
-        Laboratory invalid = new Laboratory();
+        LaboratoryRequest invalid = new LaboratoryRequest();
         invalid.setName("A"); // too short
         invalid.setPhone("abc"); // invalid pattern
 
@@ -82,8 +92,8 @@ class LaboratoryControllerTest {
 
     @Test
     void updateLaboratory_ok() throws Exception {
-        Laboratory payload = buildValidLab();
-        given(laboratoryService.updateLaboratory(eq(1L), any(Laboratory.class))).willReturn(payload);
+        LaboratoryRequest payload = buildValidLabRequest();
+        given(laboratoryService.updateLaboratory(eq(1L), any(LaboratoryRequest.class))).willReturn(buildValidLabResponse());
 
         mockMvc.perform(put("/api/laboratory/1")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -94,9 +104,9 @@ class LaboratoryControllerTest {
 
     @Test
     void updateLaboratory_notFound_mapsTo404() throws Exception {
-        Laboratory payload = buildValidLab();
+        LaboratoryRequest payload = buildValidLabRequest();
         Mockito.doThrow(new ResourceNotFoundException("no existe"))
-                .when(laboratoryService).updateLaboratory(eq(99L), any(Laboratory.class));
+                .when(laboratoryService).updateLaboratory(eq(99L), any(LaboratoryRequest.class));
 
         mockMvc.perform(put("/api/laboratory/99")
                         .contentType(MediaType.APPLICATION_JSON)

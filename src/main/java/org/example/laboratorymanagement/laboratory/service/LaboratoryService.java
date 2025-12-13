@@ -2,12 +2,15 @@ package org.example.laboratorymanagement.laboratory.service;
 
 import lombok.extern.slf4j.Slf4j;
 import org.example.laboratorymanagement.exception.ResourceNotFoundException;
+import org.example.laboratorymanagement.laboratory.dto.LaboratoryRequest;
+import org.example.laboratorymanagement.laboratory.dto.LaboratoryResponse;
 import org.example.laboratorymanagement.laboratory.model.Laboratory;
 import org.example.laboratorymanagement.laboratory.repository.ILaboratoryRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -19,46 +22,51 @@ public class LaboratoryService implements ILaboratoryService {
     }
 
     @Override
-    public List<Laboratory> findAll() {
-        return laboratoryRepository.findAll();
+    public List<LaboratoryResponse> findAll() {
+        return laboratoryRepository.findAll().stream().map(this::toResponse).collect(Collectors.toList());
     }
 
     @Override
-    public List<Laboratory> findAllByStatus(String status) {
+    public List<LaboratoryResponse> findAllByStatus(String status) {
         log.info("Buscando laboratorios por estatus: {}", status);
-        return laboratoryRepository.findAllByStatus(status);
+        return laboratoryRepository.findAllByStatus(status).stream().map(this::toResponse).collect(Collectors.toList());
     }
 
     @Override
-    public Laboratory findById(Long id) {
+    public LaboratoryResponse findById(Long id) {
         log.info("Buscando laboratorios por id: {}", id);
-        return laboratoryRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Laboratorio no encontrado con ID: " + id));
+        Laboratory lab = laboratoryRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Laboratorio no encontrado con ID: " + id));
+        return toResponse(lab);
     }
 
     @Override
-    public Laboratory createLaboratory(Laboratory laboratory) {
-        log.info("Creando laboratorio: {}", laboratory.getName());
-        Optional<Laboratory> foundLab =  laboratoryRepository.findById(laboratory.getId());
-
-        if (foundLab.isPresent()) {
-            log.warn("Intento de guardar un laboratorio que existe: {} - {}", laboratory.getId(), laboratory.getName());
-            throw new IllegalArgumentException("Ya existe el laboratorio.");
+    public LaboratoryResponse createLaboratory(LaboratoryRequest request) {
+        log.info("Creando laboratorio: {}", request.getName());
+        // No se valida ID porque viene desde request (sin id)
+        Laboratory lab = new Laboratory();
+        lab.setName(request.getName());
+        lab.setAddress(request.getAddress());
+        lab.setPhone(request.getPhone());
+        if (request.getStatus() != null) {
+            lab.setStatus(request.getStatus());
         }
 
-        return laboratoryRepository.save(laboratory);
+        Laboratory saved = laboratoryRepository.save(lab);
+        return toResponse(saved);
     }
 
     @Override
-    public Laboratory updateLaboratory(Long id, Laboratory laboratory) {
+    public LaboratoryResponse updateLaboratory(Long id, LaboratoryRequest request) {
         log.info("Actualizando laboratorio: {}", id);
         Laboratory foundLab = laboratoryRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Laboratorio no encontrado con ID: " + id));
 
-        foundLab.setName(laboratory.getName());
-        foundLab.setAddress(laboratory.getAddress());
-        foundLab.setPhone(laboratory.getPhone());
-        foundLab.setStatus(laboratory.getStatus());
+        if (request.getName() != null) foundLab.setName(request.getName());
+        if (request.getAddress() != null) foundLab.setAddress(request.getAddress());
+        if (request.getPhone() != null) foundLab.setPhone(request.getPhone());
+        if (request.getStatus() != null) foundLab.setStatus(request.getStatus());
 
-        return laboratoryRepository.save(foundLab);
+        Laboratory updated = laboratoryRepository.save(foundLab);
+        return toResponse(updated);
     }
 
     @Override
@@ -66,5 +74,15 @@ public class LaboratoryService implements ILaboratoryService {
         log.info("Eliminando laboratorio: {}", id);
         Laboratory foundLab = laboratoryRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Laboratorio no encontrado con ID: " + id));
         laboratoryRepository.delete(foundLab);
+    }
+
+    private LaboratoryResponse toResponse(Laboratory lab) {
+        LaboratoryResponse dto = new LaboratoryResponse();
+        dto.setId(lab.getId());
+        dto.setName(lab.getName());
+        dto.setAddress(lab.getAddress());
+        dto.setPhone(lab.getPhone());
+        dto.setStatus(lab.getStatus());
+        return dto;
     }
 }

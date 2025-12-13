@@ -3,9 +3,7 @@ package org.example.laboratorymanagement.user.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.example.laboratorymanagement.exception.GlobalExceptionHandler;
 import org.example.laboratorymanagement.exception.ResourceNotFoundException;
-import org.example.laboratorymanagement.user.dto.LoginDTO;
-import org.example.laboratorymanagement.user.model.Role;
-import org.example.laboratorymanagement.user.model.User;
+import org.example.laboratorymanagement.user.dto.*;
 import org.example.laboratorymanagement.user.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -39,17 +37,12 @@ class UserControllerTest {
     @MockBean
     private UserService userService;
 
-    private User buildUser() {
-        Role role = new Role();
-        role.setId(1L);
-        role.setName("ADMIN");
-
-        User user = new User();
+    private UserResponse buildUserResponse() {
+        UserResponse user = new UserResponse();
         user.setId(1L);
         user.setFullName("John Doe");
         user.setEmail("john@example.com");
-        user.setPassword("secret");
-        user.setRole(role);
+        user.setRole("ADMIN");
         return user;
     }
 
@@ -59,7 +52,13 @@ class UserControllerTest {
         login.setEmail("john@example.com");
         login.setPassword("secret");
 
-        given(userService.login(any(LoginDTO.class))).willReturn(buildUser());
+        LoginResponse resp = new LoginResponse();
+        resp.setId(1L);
+        resp.setFullName("John Doe");
+        resp.setEmail("john@example.com");
+        resp.setRole("ADMIN");
+
+        given(userService.login(any(LoginDTO.class))).willReturn(resp);
 
         mockMvc.perform(post("/api/user/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -70,7 +69,7 @@ class UserControllerTest {
 
     @Test
     void getAllUsers_ok() throws Exception {
-        given(userService.findAll()).willReturn(List.of(buildUser()));
+        given(userService.findAll()).willReturn(List.of(buildUserResponse()));
 
         mockMvc.perform(get("/api/user"))
                 .andExpect(status().isOk())
@@ -79,7 +78,7 @@ class UserControllerTest {
 
     @Test
     void getUserByEmail_ok() throws Exception {
-        given(userService.findByEmail("john@example.com")).willReturn(buildUser());
+        given(userService.findByEmail("john@example.com")).willReturn(buildUserResponse());
 
         mockMvc.perform(get("/api/user/john@example.com"))
                 .andExpect(status().isOk())
@@ -97,14 +96,13 @@ class UserControllerTest {
 
     @Test
     void createUser_created() throws Exception {
-        User payload = buildUser();
-        given(userService.create(any(User.class))).willReturn(payload);
+        given(userService.create(any(UserCreateRequest.class))).willReturn(buildUserResponse());
 
         Map<String, Object> body = new HashMap<>();
         body.put("fullName", "John Doe");
         body.put("email", "john@example.com");
         body.put("password", "secret");
-        body.put("role", payload.getRole());
+        body.put("role", "ADMIN");
         String jsonBody = objectMapper.writeValueAsString(body);
 
         mockMvc.perform(post("/api/user")
@@ -116,9 +114,9 @@ class UserControllerTest {
 
     @Test
     void createUser_validationError_badRequest() throws Exception {
-        User invalid = new User();
-        invalid.setFullName("A"); // too short
-        invalid.setEmail("bad"); // invalid email
+        Map<String, Object> invalid = new HashMap<>();
+        invalid.put("fullName", "A"); // too short
+        invalid.put("email", "bad"); // invalid email
         // missing password and role
 
         mockMvc.perform(post("/api/user")
@@ -129,14 +127,13 @@ class UserControllerTest {
 
     @Test
     void updateUser_ok() throws Exception {
-        User payload = buildUser();
-        given(userService.update(eq(1L), any(User.class))).willReturn(payload);
+        given(userService.update(eq(1L), any(UserUpdateRequest.class))).willReturn(buildUserResponse());
 
         Map<String, Object> body = new HashMap<>();
         body.put("fullName", "John Doe");
         body.put("email", "john@example.com");
         body.put("password", "secret");
-        body.put("role", payload.getRole());
+        body.put("role", "ADMIN");
         String jsonBody = objectMapper.writeValueAsString(body);
 
         mockMvc.perform(put("/api/user/1")

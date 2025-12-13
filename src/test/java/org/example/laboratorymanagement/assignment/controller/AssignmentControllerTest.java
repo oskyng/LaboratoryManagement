@@ -2,7 +2,7 @@ package org.example.laboratorymanagement.assignment.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.example.laboratorymanagement.assignment.dto.AssignmentRequest;
-import org.example.laboratorymanagement.assignment.model.UserLaboratoryAssignment;
+import org.example.laboratorymanagement.assignment.dto.AssignmentResponse;
 import org.example.laboratorymanagement.assignment.service.IAssignmentService;
 import org.example.laboratorymanagement.exception.GlobalExceptionHandler;
 import org.example.laboratorymanagement.exception.ResourceNotFoundException;
@@ -34,9 +34,11 @@ class AssignmentControllerTest {
     @MockBean
     private IAssignmentService assignmentService;
 
-    private UserLaboratoryAssignment sample() {
-        UserLaboratoryAssignment a = new UserLaboratoryAssignment();
+    private AssignmentResponse sample() {
+        AssignmentResponse a = new AssignmentResponse();
         a.setId(1L);
+        a.setUserId(10L);
+        a.setLaboratoryId(7L);
         return a;
     }
 
