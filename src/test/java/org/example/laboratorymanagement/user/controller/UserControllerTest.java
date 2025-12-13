@@ -16,7 +16,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -98,9 +100,16 @@ class UserControllerTest {
         User payload = buildUser();
         given(userService.create(any(User.class))).willReturn(payload);
 
+        Map<String, Object> body = new HashMap<>();
+        body.put("fullName", "John Doe");
+        body.put("email", "john@example.com");
+        body.put("password", "secret");
+        body.put("role", payload.getRole());
+        String jsonBody = objectMapper.writeValueAsString(body);
+
         mockMvc.perform(post("/api/user")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(payload)))
+                        .content(jsonBody))
                 .andExpect(status().isCreated())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON));
     }
@@ -123,9 +132,16 @@ class UserControllerTest {
         User payload = buildUser();
         given(userService.update(eq(1L), any(User.class))).willReturn(payload);
 
+        Map<String, Object> body = new HashMap<>();
+        body.put("fullName", "John Doe");
+        body.put("email", "john@example.com");
+        body.put("password", "secret");
+        body.put("role", payload.getRole());
+        String jsonBody = objectMapper.writeValueAsString(body);
+
         mockMvc.perform(put("/api/user/1")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(payload)))
+                        .content(jsonBody))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON));
     }
