@@ -6,6 +6,8 @@ import org.example.laboratorymanagement.user.dto.LoginDTO;
 import org.example.laboratorymanagement.user.model.User;
 import org.example.laboratorymanagement.user.repository.IUserRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 import java.util.Optional;
@@ -15,6 +17,7 @@ import java.util.Optional;
 public class UserService implements IUserService {
 
     private final IUserRepository userRepository;
+    private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     public UserService(IUserRepository userRepository) {
         this.userRepository = userRepository;
@@ -35,7 +38,21 @@ public class UserService implements IUserService {
     public User login(LoginDTO login) {
         User foundUser = userRepository.findByEmail(login.getEmail()).orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con email: " + login.getEmail()));
 
-        if (foundUser.getPassword().equals(login.getPassword())) {
+        String raw = login.getPassword();
+        String stored = foundUser.getPassword();
+
+        // Intentar BCrypt y hacer fallback a igualdad en texto plano para compatibilidad hacia atrás
+        boolean matches = false;
+        try {
+            matches = passwordEncoder.matches(raw, stored);
+        } catch (Exception ignored) {
+            // Si el stored no es un hash válido, se ignora y se compara en texto plano
+        }
+        if (!matches) {
+            matches = stored != null && stored.equals(raw);
+        }
+
+        if (matches) {
             return foundUser;
         }
         throw new IllegalArgumentException("Usuario y/o contraseña incorrecto");
@@ -54,6 +71,11 @@ public class UserService implements IUserService {
             log.warn("Intento de crear usuario ya existente: {}", user.getEmail());
             throw new IllegalArgumentException("El usuario ya está registrado");
         });
+
+        // Hash de contraseña si no parece ya hasheada
+        if (user.getPassword() != null && !user.getPassword().isBlank() && !looksLikeBCrypt(user.getPassword())) {
+            user.setPassword(passwordEncoder.encode(user.getPassword()));
+        }
 
         User savedUser = userRepository.save(user);
         log.info("Usuario creado con ID: {}", savedUser.getId());
@@ -76,6 +98,15 @@ public class UserService implements IUserService {
         foundUser.setEmail(user.getEmail());
         foundUser.setRole(user.getRole());
 
+        // Actualizar contraseña si viene y no está vacía
+        if (user.getPassword() != null && !user.getPassword().isBlank()) {
+            if (looksLikeBCrypt(user.getPassword())) {
+                foundUser.setPassword(user.getPassword());
+            } else {
+                foundUser.setPassword(passwordEncoder.encode(user.getPassword()));
+            }
+        }
+
         User updatedUser = userRepository.save(foundUser);
         log.info("Usuario actualizado ID: {}", updatedUser.getId());
         return updatedUser;
@@ -84,5 +115,10 @@ public class UserService implements IUserService {
     @Override
     public void delete(Long id) {
         userRepository.deleteById(id);
+    }
+
+    private boolean looksLikeBCrypt(String value) {
+        // Formato típico de BCrypt: $2a$10$...
+        return value != null && value.startsWith("$2");
     }
 }
