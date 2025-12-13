@@ -1,6 +1,8 @@
 package org.example.laboratorymanagement.laboratory.service;
 
 import org.example.laboratorymanagement.exception.ResourceNotFoundException;
+import org.example.laboratorymanagement.laboratory.dto.LaboratoryRequest;
+import org.example.laboratorymanagement.laboratory.dto.LaboratoryResponse;
 import org.example.laboratorymanagement.laboratory.model.Laboratory;
 import org.example.laboratorymanagement.laboratory.repository.ILaboratoryRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,7 +43,7 @@ class LaboratoryServiceTest {
     @Test
     void findAll_returnsList() {
         when(repository.findAll()).thenReturn(Arrays.asList(lab));
-        List<Laboratory> list = service.findAll();
+        List<LaboratoryResponse> list = service.findAll();
         assertEquals(1, list.size());
         verify(repository).findAll();
     }
@@ -49,7 +51,7 @@ class LaboratoryServiceTest {
     @Test
     void findAllByStatus_returnsFilteredList() {
         when(repository.findAllByStatus("ACTIVO")).thenReturn(List.of(lab));
-        List<Laboratory> list = service.findAllByStatus("ACTIVO");
+        List<LaboratoryResponse> list = service.findAllByStatus("ACTIVO");
         assertEquals(1, list.size());
         assertEquals("ACTIVO", list.get(0).getStatus());
     }
@@ -57,7 +59,7 @@ class LaboratoryServiceTest {
     @Test
     void findById_found() {
         when(repository.findById(1L)).thenReturn(Optional.of(lab));
-        Laboratory found = service.findById(1L);
+        LaboratoryResponse found = service.findById(1L);
         assertEquals("Lab A", found.getName());
     }
 
@@ -69,32 +71,33 @@ class LaboratoryServiceTest {
 
     @Test
     void createLaboratory_ok_whenNotExists() {
-        when(repository.findById(1L)).thenReturn(Optional.empty());
-        when(repository.save(lab)).thenReturn(lab);
-        Laboratory created = service.createLaboratory(lab);
-        assertEquals(lab, created);
-        verify(repository).save(lab);
-    }
-
-    @Test
-    void createLaboratory_existingId_throws() {
-        when(repository.findById(1L)).thenReturn(Optional.of(lab));
-        assertThrows(IllegalArgumentException.class, () -> service.createLaboratory(lab));
-        verify(repository, never()).save(any());
+        when(repository.save(any(Laboratory.class))).thenAnswer(i -> {
+            Laboratory l = i.getArgument(0);
+            l.setId(1L);
+            return l;
+        });
+        LaboratoryRequest req = new LaboratoryRequest();
+        req.setName("Lab A");
+        req.setAddress("Av 123");
+        req.setPhone("+1234567");
+        req.setStatus("ACTIVO");
+        LaboratoryResponse created = service.createLaboratory(req);
+        assertEquals("Lab A", created.getName());
+        verify(repository).save(any(Laboratory.class));
     }
 
     @Test
     void updateLaboratory_ok() {
-        Laboratory update = new Laboratory();
+        when(repository.findById(1L)).thenReturn(Optional.of(lab));
+        when(repository.save(any(Laboratory.class))).thenAnswer(i -> i.getArgument(0));
+
+        LaboratoryRequest update = new LaboratoryRequest();
         update.setName("Nuevo");
         update.setAddress("Dir");
         update.setPhone("+7654321");
         update.setStatus("INACTIVO");
 
-        when(repository.findById(1L)).thenReturn(Optional.of(lab));
-        when(repository.save(any(Laboratory.class))).thenAnswer(i -> i.getArgument(0));
-
-        Laboratory updated = service.updateLaboratory(1L, update);
+        LaboratoryResponse updated = service.updateLaboratory(1L, update);
         assertEquals("Nuevo", updated.getName());
         assertEquals("INACTIVO", updated.getStatus());
     }
@@ -102,7 +105,7 @@ class LaboratoryServiceTest {
     @Test
     void updateLaboratory_notFound_throws() {
         when(repository.findById(1L)).thenReturn(Optional.empty());
-        assertThrows(ResourceNotFoundException.class, () -> service.updateLaboratory(1L, lab));
+        assertThrows(ResourceNotFoundException.class, () -> service.updateLaboratory(1L, new LaboratoryRequest()));
     }
 
     @Test

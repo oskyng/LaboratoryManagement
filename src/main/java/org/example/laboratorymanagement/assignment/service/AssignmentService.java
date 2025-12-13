@@ -2,6 +2,7 @@ package org.example.laboratorymanagement.assignment.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.example.laboratorymanagement.assignment.dto.AssignmentResponse;
 import org.example.laboratorymanagement.assignment.model.UserLaboratoryAssignment;
 import org.example.laboratorymanagement.assignment.repository.IUserLaboratoryAssignmentRepository;
 import org.example.laboratorymanagement.exception.ResourceNotFoundException;
@@ -12,6 +13,7 @@ import org.example.laboratorymanagement.user.repository.IUserRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -23,7 +25,7 @@ public class AssignmentService implements IAssignmentService {
     private final ILaboratoryRepository laboratoryRepository;
 
     @Override
-    public UserLaboratoryAssignment assign(Long userId, Long labId) {
+    public AssignmentResponse assign(Long userId, Long labId) {
         log.info("Asignando laboratorio {} al usuario {}", labId, userId);
 
         if (assignmentRepository.existsByUser_IdAndLaboratory_Id(userId, labId)) {
@@ -38,21 +40,31 @@ public class AssignmentService implements IAssignmentService {
         UserLaboratoryAssignment assignment = new UserLaboratoryAssignment();
         assignment.setUser(user);
         assignment.setLaboratory(lab);
-        return assignmentRepository.save(assignment);
+        UserLaboratoryAssignment saved = assignmentRepository.save(assignment);
+        return toResponse(saved);
     }
 
     @Override
-    public List<UserLaboratoryAssignment> listByUser(Long userId) {
-        return assignmentRepository.findByUser_Id(userId);
+    public List<AssignmentResponse> listByUser(Long userId) {
+        return assignmentRepository.findByUser_Id(userId).stream().map(this::toResponse).collect(Collectors.toList());
     }
 
     @Override
-    public List<UserLaboratoryAssignment> listByLaboratory(Long labId) {
-        return assignmentRepository.findByLaboratory_Id(labId);
+    public List<AssignmentResponse> listByLaboratory(Long labId) {
+        return assignmentRepository.findByLaboratory_Id(labId).stream().map(this::toResponse).collect(Collectors.toList());
     }
 
     @Override
     public void delete(Long assignmentId) {
         assignmentRepository.deleteById(assignmentId);
+    }
+
+    private AssignmentResponse toResponse(UserLaboratoryAssignment assignment) {
+        AssignmentResponse dto = new AssignmentResponse();
+        dto.setId(assignment.getId());
+        dto.setUserId(assignment.getUser() != null ? assignment.getUser().getId() : null);
+        dto.setLaboratoryId(assignment.getLaboratory() != null ? assignment.getLaboratory().getId() : null);
+        dto.setAssignedAt(assignment.getAssignedAt());
+        return dto;
     }
 }

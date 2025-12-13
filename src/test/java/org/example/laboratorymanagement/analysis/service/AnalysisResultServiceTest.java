@@ -1,5 +1,7 @@
 package org.example.laboratorymanagement.analysis.service;
 
+import org.example.laboratorymanagement.analysis.dto.AnalysisResultRequest;
+import org.example.laboratorymanagement.analysis.dto.AnalysisResultResponse;
 import org.example.laboratorymanagement.analysis.model.AnalysisResult;
 import org.example.laboratorymanagement.analysis.repository.IAnalysisResultRepository;
 import org.example.laboratorymanagement.exception.ResourceNotFoundException;
@@ -53,37 +55,42 @@ class AnalysisResultServiceTest {
 
     @Test
     void create_ok_setsUserLab_andDefaultStatusWhenBlank() {
-        AnalysisResult payload = new AnalysisResult();
-        payload.setTestName("Glucosa");
-        // status nulo -> debe quedar en FINAL
+        AnalysisResultRequest req = new AnalysisResultRequest();
+        req.setUserId(10L);
+        req.setLaboratoryId(7L);
+        req.setTestName("Glucosa");
 
         when(userRepository.findById(10L)).thenReturn(Optional.of(user));
         when(laboratoryRepository.findById(7L)).thenReturn(Optional.of(lab));
         when(repository.save(any(AnalysisResult.class))).thenAnswer(i -> i.getArgument(0));
 
-        AnalysisResult created = service.create(payload, 10L, 7L);
+        AnalysisResultResponse created = service.create(req);
         assertEquals("Glucosa", created.getTestName());
-        assertNotNull(created.getUser());
-        assertNotNull(created.getLaboratory());
+        assertEquals(10L, created.getUserId());
+        assertEquals(7L, created.getLaboratoryId());
         assertEquals("FINAL", created.getStatus());
     }
 
     @Test
     void create_userNotFound_throws() {
-        AnalysisResult payload = new AnalysisResult();
-        payload.setTestName("Glucosa");
+        AnalysisResultRequest req = new AnalysisResultRequest();
+        req.setUserId(10L);
+        req.setLaboratoryId(7L);
+        req.setTestName("Glucosa");
         when(userRepository.findById(10L)).thenReturn(Optional.empty());
-        assertThrows(ResourceNotFoundException.class, () -> service.create(payload, 10L, 7L));
+        assertThrows(ResourceNotFoundException.class, () -> service.create(req));
         verify(repository, never()).save(any());
     }
 
     @Test
     void create_labNotFound_throws() {
-        AnalysisResult payload = new AnalysisResult();
-        payload.setTestName("Glucosa");
+        AnalysisResultRequest req = new AnalysisResultRequest();
+        req.setUserId(10L);
+        req.setLaboratoryId(7L);
+        req.setTestName("Glucosa");
         when(userRepository.findById(10L)).thenReturn(Optional.of(user));
         when(laboratoryRepository.findById(7L)).thenReturn(Optional.empty());
-        assertThrows(ResourceNotFoundException.class, () -> service.create(payload, 10L, 7L));
+        assertThrows(ResourceNotFoundException.class, () -> service.create(req));
         verify(repository, never()).save(any());
     }
 
@@ -94,7 +101,7 @@ class AnalysisResultServiceTest {
         existing.setTestName("Glucosa");
         existing.setStatus("FINAL");
 
-        AnalysisResult payload = new AnalysisResult();
+        AnalysisResultRequest payload = new AnalysisResultRequest();
         payload.setTestName("Hemograma");
         payload.setResultValue("Normal");
         payload.setUnits("mg/dL");
@@ -105,7 +112,7 @@ class AnalysisResultServiceTest {
         when(repository.findById(1L)).thenReturn(Optional.of(existing));
         when(repository.save(any(AnalysisResult.class))).thenAnswer(i -> i.getArgument(0));
 
-        AnalysisResult updated = service.update(1L, payload);
+        AnalysisResultResponse updated = service.update(1L, payload);
         assertEquals("Hemograma", updated.getTestName());
         assertEquals("Normal", updated.getResultValue());
         assertEquals("mg/dL", updated.getUnits());
@@ -121,21 +128,21 @@ class AnalysisResultServiceTest {
         existing.setTestName("X");
         existing.setStatus("FINAL");
 
-        AnalysisResult payload = new AnalysisResult();
+        AnalysisResultRequest payload = new AnalysisResultRequest();
         payload.setTestName("Y");
         payload.setStatus("DRAFT");
 
         when(repository.findById(2L)).thenReturn(Optional.of(existing));
         when(repository.save(any(AnalysisResult.class))).thenAnswer(i -> i.getArgument(0));
 
-        AnalysisResult updated = service.update(2L, payload);
+        AnalysisResultResponse updated = service.update(2L, payload);
         assertEquals("DRAFT", updated.getStatus());
     }
 
     @Test
     void update_notFound_throws() {
         when(repository.findById(9L)).thenReturn(Optional.empty());
-        assertThrows(ResourceNotFoundException.class, () -> service.update(9L, new AnalysisResult()));
+        assertThrows(ResourceNotFoundException.class, () -> service.update(9L, new AnalysisResultRequest()));
     }
 
     @Test

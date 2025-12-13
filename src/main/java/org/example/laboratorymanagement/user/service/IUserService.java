@@ -1,15 +1,14 @@
 package org.example.laboratorymanagement.user.service;
 
-import org.example.laboratorymanagement.user.dto.LoginDTO;
-import org.example.laboratorymanagement.user.model.User;
+import org.example.laboratorymanagement.user.dto.*;
 
 import java.util.List;
 
 public interface IUserService {
-    List<User> findAll();
-    User findByEmail(String email);
-    User login(LoginDTO login);
-    User create(User user);
-    User update(Long id, User user);
+    List<UserResponse> findAll();
+    UserResponse findByEmail(String email);
+    LoginResponse login(LoginDTO login);
+    UserResponse create(UserCreateRequest user);
+    UserResponse update(Long id, UserUpdateRequest user);
     void delete(Long id);
 }

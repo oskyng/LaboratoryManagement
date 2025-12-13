@@ -1,9 +1,10 @@
 package org.example.laboratorymanagement.user.service;
 
 import org.example.laboratorymanagement.exception.ResourceNotFoundException;
-import org.example.laboratorymanagement.user.dto.LoginDTO;
+import org.example.laboratorymanagement.user.dto.*;
 import org.example.laboratorymanagement.user.model.Role;
 import org.example.laboratorymanagement.user.model.User;
+import org.example.laboratorymanagement.user.repository.IRolRepository;
 import org.example.laboratorymanagement.user.repository.IUserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,15 +24,18 @@ class UserServiceTest {
 
     @Mock
     IUserRepository repository;
+    @Mock
+    IRolRepository rolRepository;
 
     @InjectMocks
     UserService service;
 
     private User user;
+    private Role role;
 
     @BeforeEach
     void setup() {
-        Role role = new Role();
+        role = new Role();
         role.setId(1L);
         role.setName("ADMIN");
 
@@ -46,13 +50,15 @@ class UserServiceTest {
     @Test
     void findAll_returnsList() {
         when(repository.findAll()).thenReturn(List.of(user));
-        assertEquals(1, service.findAll().size());
+        List<UserResponse> list = service.findAll();
+        assertEquals(1, list.size());
+        assertEquals("john@example.com", list.get(0).getEmail());
     }
 
     @Test
     void findByEmail_found() {
         when(repository.findByEmail("john@example.com")).thenReturn(Optional.of(user));
-        User found = service.findByEmail("john@example.com");
+        UserResponse found = service.findByEmail("john@example.com");
         assertEquals("john@example.com", found.getEmail());
     }
 
@@ -68,8 +74,9 @@ class UserServiceTest {
         login.setEmail("john@example.com");
         login.setPassword("secret");
         when(repository.findByEmail("john@example.com")).thenReturn(Optional.of(user));
-        User logged = service.login(login);
+        LoginResponse logged = service.login(login);
         assertEquals(1L, logged.getId());
+        assertEquals("ADMIN", logged.getRole());
     }
 
     @Test
@@ -93,39 +100,48 @@ class UserServiceTest {
     @Test
     void create_ok() {
         when(repository.findByEmail("john@example.com")).thenReturn(Optional.empty());
-        when(repository.findById(1L)).thenReturn(Optional.empty());
-        when(repository.save(user)).thenReturn(user);
-        User created = service.create(user);
+        when(rolRepository.findByName("ADMIN")).thenReturn(Optional.of(role));
+        when(repository.save(any(User.class))).thenAnswer(i -> {
+            User u = i.getArgument(0);
+            u.setId(1L);
+            return u;
+        });
+
+        UserCreateRequest req = new UserCreateRequest();
+        req.setFullName("John Doe");
+        req.setEmail("john@example.com");
+        req.setPassword("secret");
+        req.setRole("ADMIN");
+
+        UserResponse created = service.create(req);
         assertEquals(1L, created.getId());
+        assertEquals("ADMIN", created.getRole());
     }
 
     @Test
     void create_emailDuplicado_throws() {
         when(repository.findByEmail("john@example.com")).thenReturn(Optional.of(user));
-        assertThrows(IllegalArgumentException.class, () -> service.create(user));
-        verify(repository, never()).save(any());
-    }
-
-    @Test
-    void create_idDuplicado_throws() {
-        when(repository.findByEmail("john@example.com")).thenReturn(Optional.empty());
-        when(repository.findById(1L)).thenReturn(Optional.of(user));
-        assertThrows(IllegalArgumentException.class, () -> service.create(user));
+        UserCreateRequest req = new UserCreateRequest();
+        req.setFullName("John Doe");
+        req.setEmail("john@example.com");
+        req.setPassword("secret");
+        req.setRole("ADMIN");
+        assertThrows(IllegalArgumentException.class, () -> service.create(req));
         verify(repository, never()).save(any());
     }
 
     @Test
     void update_ok_and_changeFields() {
-        User payload = new User();
-        payload.setFullName("Jane");
-        payload.setEmail("jane@example.com");
-        payload.setRole(user.getRole());
-
         when(repository.findById(1L)).thenReturn(Optional.of(user));
         when(repository.findByEmail("jane@example.com")).thenReturn(Optional.empty());
+        when(rolRepository.findByName("ADMIN")).thenReturn(Optional.of(role));
         when(repository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
 
-        User updated = service.update(1L, payload);
+        UserUpdateRequest payload = new UserUpdateRequest();
+        payload.setFullName("Jane");
+        payload.setEmail("jane@example.com");
+
+        UserResponse updated = service.update(1L, payload);
         assertEquals("Jane", updated.getFullName());
         assertEquals("jane@example.com", updated.getEmail());
     }
@@ -133,18 +149,16 @@ class UserServiceTest {
     @Test
     void update_userNotFound_throws() {
         when(repository.findById(1L)).thenReturn(Optional.empty());
-        assertThrows(ResourceNotFoundException.class, () -> service.update(1L, user));
+        assertThrows(ResourceNotFoundException.class, () -> service.update(1L, new UserUpdateRequest()));
     }
 
     @Test
     void update_emailAlreadyUsed_throws() {
-        User payload = new User();
-        payload.setFullName("Jane");
-        payload.setEmail("used@example.com");
-        payload.setRole(user.getRole());
-
         when(repository.findById(1L)).thenReturn(Optional.of(user));
         when(repository.findByEmail("used@example.com")).thenReturn(Optional.of(new User()));
+
+        UserUpdateRequest payload = new UserUpdateRequest();
+        payload.setEmail("used@example.com");
 
         assertThrows(IllegalArgumentException.class, () -> service.update(1L, payload));
     }

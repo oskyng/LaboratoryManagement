@@ -1,14 +1,15 @@
 package org.example.laboratorymanagement.laboratory.service;
 
-import org.example.laboratorymanagement.laboratory.model.Laboratory;
+import org.example.laboratorymanagement.laboratory.dto.LaboratoryRequest;
+import org.example.laboratorymanagement.laboratory.dto.LaboratoryResponse;
 
 import java.util.List;
 
 public interface ILaboratoryService {
-    List<Laboratory> findAll();
-    List<Laboratory> findAllByStatus(String status);
-    Laboratory findById(Long id);
-    Laboratory createLaboratory(Laboratory laboratory);
-    Laboratory updateLaboratory(Long id,Laboratory laboratory);
+    List<LaboratoryResponse> findAll();
+    List<LaboratoryResponse> findAllByStatus(String status);
+    LaboratoryResponse findById(Long id);
+    LaboratoryResponse createLaboratory(LaboratoryRequest laboratory);
+    LaboratoryResponse updateLaboratory(Long id, LaboratoryRequest laboratory);
     void deleteLaboratory(Long id);
 }

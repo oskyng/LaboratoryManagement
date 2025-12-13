@@ -1,5 +1,6 @@
 package org.example.laboratorymanagement.assignment.service;
 
+import org.example.laboratorymanagement.assignment.dto.AssignmentResponse;
 import org.example.laboratorymanagement.assignment.model.UserLaboratoryAssignment;
 import org.example.laboratorymanagement.assignment.repository.IUserLaboratoryAssignmentRepository;
 import org.example.laboratorymanagement.exception.ResourceNotFoundException;
@@ -42,9 +43,9 @@ class AssignmentServiceTest {
         when(assignmentRepository.save(any(UserLaboratoryAssignment.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
 
-        UserLaboratoryAssignment created = service.assign(1L, 2L);
-        assertNotNull(created.getUser());
-        assertNotNull(created.getLaboratory());
+        AssignmentResponse created = service.assign(1L, 2L);
+        assertEquals(1L, created.getUserId());
+        assertEquals(2L, created.getLaboratoryId());
     }
 
     @Test

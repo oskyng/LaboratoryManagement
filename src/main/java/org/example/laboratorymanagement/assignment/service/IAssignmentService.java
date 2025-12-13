@@ -1,12 +1,12 @@
 package org.example.laboratorymanagement.assignment.service;
 
-import org.example.laboratorymanagement.assignment.model.UserLaboratoryAssignment;
+import org.example.laboratorymanagement.assignment.dto.AssignmentResponse;
 
 import java.util.List;
 
 public interface IAssignmentService {
-    UserLaboratoryAssignment assign(Long userId, Long labId);
-    List<UserLaboratoryAssignment> listByUser(Long userId);
-    List<UserLaboratoryAssignment> listByLaboratory(Long labId);
+    AssignmentResponse assign(Long userId, Long labId);
+    List<AssignmentResponse> listByUser(Long userId);
+    List<AssignmentResponse> listByLaboratory(Long labId);
     void delete(Long assignmentId);
 }
