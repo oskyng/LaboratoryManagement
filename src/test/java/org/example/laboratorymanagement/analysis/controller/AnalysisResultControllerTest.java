@@ -2,11 +2,9 @@ package org.example.laboratorymanagement.analysis.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.example.laboratorymanagement.analysis.dto.AnalysisResultRequest;
-import org.example.laboratorymanagement.analysis.model.AnalysisResult;
+import org.example.laboratorymanagement.analysis.dto.AnalysisResultResponse;
 import org.example.laboratorymanagement.analysis.service.AnalysisResultService;
 import org.example.laboratorymanagement.exception.GlobalExceptionHandler;
-import org.example.laboratorymanagement.laboratory.model.Laboratory;
-import org.example.laboratorymanagement.user.model.User;
 import org.junit.jupiter.api.Test;
 import org.mockito.BDDMockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,11 +34,13 @@ class AnalysisResultControllerTest {
     @MockBean
     private AnalysisResultService service;
 
-    private AnalysisResult sample() {
-        AnalysisResult ar = new AnalysisResult();
+    private AnalysisResultResponse sample() {
+        AnalysisResultResponse ar = new AnalysisResultResponse();
         ar.setId(1L);
         ar.setTestName("Glucosa");
         ar.setStatus("FINAL");
+        ar.setUserId(10L);
+        ar.setLaboratoryId(7L);
         return ar;
     }
 
@@ -51,7 +51,7 @@ class AnalysisResultControllerTest {
         req.setLaboratoryId(7L);
         req.setTestName("Glucosa");
 
-        BDDMockito.given(service.create(any(AnalysisResult.class), eq(10L), eq(7L))).willReturn(sample());
+        BDDMockito.given(service.create(any(AnalysisResultRequest.class))).willReturn(sample());
 
         mockMvc.perform(post("/api/analysis-results")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -107,15 +107,14 @@ class AnalysisResultControllerTest {
 
     @Test
     void update_ok() throws Exception {
-        BDDMockito.given(service.update(eq(1L), any(AnalysisResult.class))).willReturn(sample());
-        String json = "{" +
-                "\"user\":{\"id\":10}," +
-                "\"laboratory\":{\"id\":7}," +
-                "\"testName\":\"Glucosa\"" +
-                "}";
+        BDDMockito.given(service.update(eq(1L), any(AnalysisResultRequest.class))).willReturn(sample());
+        AnalysisResultRequest req = new AnalysisResultRequest();
+        req.setTestName("Glucosa");
+        req.setUserId(10L);
+        req.setLaboratoryId(7L);
         mockMvc.perform(put("/api/analysis-results/1")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(json))
+                        .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON));
     }
